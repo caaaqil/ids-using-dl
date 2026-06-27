@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Network IDS — History{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="hero" style="padding:30px 0 20px;">
+    <h1 style="font-size:28px;">Detection History</h1>
+    <p>Every prediction made through this app is permanently logged in a local SQLite database (<code style="color:var(--accent)">ids_app/detections.db</code>).</p>
+  </div>
+
+  <div class="history-toolbar">
+    <div class="history-stats">
+      <div class="hstat">📊 Total: <b>{{ total }}</b></div>
+      <div class="hstat">🚨 Attacks: <b style="color:var(--danger)">{{ attack_count }}</b></div>
+      <div class="hstat">✅ Normal: <b style="color:var(--safe)">{{ normal_count }}</b></div>
+    </div>
+    <button class="danger-btn" onclick="clearHistory()">🗑 Clear All History</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">📋</div>
+      <h2>All Detections (most recent first)</h2>
+    </div>
+    <div class="card-body" style="padding:0;">
+      {% if records|length == 0 %}
+        <div class="chart-missing" style="padding:60px 20px;">
+          🛡️ No detections logged yet.<br>
+          Go to the <a href="{{ url_for('detect') }}" style="color:var(--accent)">Detect</a> page and run an analysis — it will appear here.
+        </div>
+      {% else %}
+      <div style="overflow-x:auto; max-height:600px; overflow-y:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>Prediction</th>
+              <th>Status</th>
+              <th>Severity</th>
+              <th>Confidence</th>
+              <th>proto</th>
+              <th>service</th>
+              <th>state</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td class="num">{{ r.id }}</td>
+              <td class="num">{{ r.timestamp }}</td>
+              <td><strong style="color:{{ r.color }}">{{ r.prediction }}</strong></td>
+              <td>{% if r.is_attack %}🚨 Attack{% else %}✅ Normal{% endif %}</td>
+              <td><span class="sev-badge sev-{{ r.severity }}">{{ r.severity }}</span></td>
+              <td class="num">{{ r.confidence }}%</td>
+              <td class="num">{{ r.proto }}</td>
+              <td class="num">{{ r.service }}</td>
+              <td class="num">{{ r.state }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function clearHistory() {
+  if (!confirm('Delete all detection history? This cannot be undone.')) return;
+  const res = await fetch('/api/clear_history', { method: 'POST' });
+  if (res.ok) location.reload();
+}
+</script>
+{% endblock %}

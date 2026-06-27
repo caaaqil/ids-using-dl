@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}Network IDS — Detect{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- ── LEFT: Input Form ── -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">⚡</div>
+        <h2>Quick Test — Load Example</h2>
+      </div>
+      <div class="card-body">
+        <div class="quick-tests">
+          <button class="qt-btn" onclick="loadTest('normal')"><span class="qt-icon">✅</span>Normal (HTTP)</button>
+          <button class="qt-btn" onclick="loadTest('normal2')"><span class="qt-icon">✅</span>Normal (DNS)</button>
+          <button class="qt-btn" onclick="loadTest('dos')"><span class="qt-icon">💥</span>Anomaly</button>
+      </div>
+      </div>
+    </div>
+
+    <!-- ── JSON Paste Card ── -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <div class="card-icon">{ }</div>
+        <h2>Paste JSON — Auto Fill</h2>
+      </div>
+      <div class="card-body" style="padding:16px 20px 18px;">
+        <textarea class="json-area" id="jsonInput"
+          placeholder='Paste JSON here, then click Fill Fields. Example:
+{"protocol_type":"tcp","service":"http","flag":"SF","src_bytes":232,"dst_bytes":8153,"logged_in":1,"count":5,"srv_count":5,"serror_rate":0,"rerror_rate":0,"srv_rerror_rate":0,"same_srv_rate":1,"diff_srv_rate":0,"dst_host_srv_count":255,"dst_host_serror_rate":0}'></textarea>
+        <div class="json-row">
+          <button class="fill-btn" onclick="fillFromJSON()">⬇ Fill Fields</button>
+          <button class="clear-btn" onclick="clearJSON()">✕ Clear</button>
+          <span class="json-status" id="jsonStatus"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <div class="card-icon">📡</div>
+        <h2>Network Connection Features (15)</h2>
+      </div>
+      <div class="card-body">
+
+        <!-- Categorical -->
+        <div class="section-label">Connection Type</div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label>protocol_type</label>
+            <select id="f_protocol_type">
+              {% for opt in options['protocol_type'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>service</label>
+            <select id="f_service">
+              {% for opt in options['service'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>flag</label>
+            <select id="f_flag">
+              {% for opt in options['flag'] %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Bytes / login -->
+        <div class="section-label">Bytes &amp; Login</div>
+        <div class="form-grid">
+          <div class="field"><label>src_bytes</label><input id="f_src_bytes" type="number" step="any" value="232"></div>
+          <div class="field"><label>dst_bytes</label><input id="f_dst_bytes" type="number" step="any" value="8153"></div>
+          <div class="field"><label>logged_in</label><input id="f_logged_in" type="number" value="1"></div>
+        </div>
+
+        <!-- Counts -->
+        <div class="section-label">Connection Counts</div>
+        <div class="form-grid">
+          <div class="field"><label>count</label><input id="f_count" type="number" value="5"></div>
+          <div class="field"><label>srv_count</label><input id="f_srv_count" type="number" value="5"></div>
+          <div class="field"><label>dst_host_srv_count</label><input id="f_dst_host_srv_count" type="number" value="255"></div>
+        </div>
+
+        <!-- Error rates -->
+        <div class="section-label">Error &amp; Service Rates</div>
+        <div class="form-grid">
+          <div class="field"><label>serror_rate</label><input id="f_serror_rate" type="number" step="any" value="0"></div>
+          <div class="field"><label>rerror_rate</label><input id="f_rerror_rate" type="number" step="any" value="0"></div>
+          <div class="field"><label>srv_rerror_rate</label><input id="f_srv_rerror_rate" type="number" step="any" value="0"></div>
+          <div class="field"><label>same_srv_rate</label><input id="f_same_srv_rate" type="number" step="any" value="1"></div>
+          <div class="field"><label>diff_srv_rate</label><input id="f_diff_srv_rate" type="number" step="any" value="0"></div>
+          <div class="field"><label>dst_host_serror_rate</label><input id="f_dst_host_serror_rate" type="number" step="any" value="0"></div>
+        </div>
+
+        <button class="predict-btn" id="predictBtn" onclick="predict()">
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">🔍 Analyze Traffic</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Results ── -->
+  <div class="right-panel">
+
+    <div class="result-card" id="resultCard">
+      <div class="result-top" id="resultTop">
+        <div class="result-idle">
+          <div class="idle-icon">🛡️</div>
+          Enter connection features and click<br><strong>Analyze Traffic</strong>
+        </div>
+      </div>
+      <div class="result-desc" id="resultDesc" style="display:none"></div>
+    </div>
+
+    <div class="card" id="probCard" style="display:none">
+      <div class="card-header">
+        <div class="card-icon">📊</div>
+        <h2>Class Probabilities</h2>
+      </div>
+      <div class="card-body">
+        <div class="prob-list" id="probList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">📈</div>
+        <h2>Model Performance</h2>
+      </div>
+      <div class="card-body">
+        <div class="stats-grid">
+          <div class="stat-item"><div class="stat-val">0.98</div><div class="stat-label">F1-Score</div></div>
+          <div class="stat-item"><div class="stat-val">98.2%</div><div class="stat-label">Test Accuracy</div></div>
+          <div class="stat-item"><div class="stat-val">0.998</div><div class="stat-label">ROC-AUC</div></div>
+          <div class="stat-item"><div class="stat-val">2</div><div class="stat-label">Classes</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">📋</div>
+        <h2>Detection Log (this session)</h2>
+      </div>
+      <div class="card-body" style="padding:12px">
+        <div class="history-log" id="historyLog">
+          <div class="empty-log">No detections yet</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const FEATURE_MAP = {
+  protocol_type:'f_protocol_type', service:'f_service', flag:'f_flag',
+  src_bytes:'f_src_bytes', dst_bytes:'f_dst_bytes', logged_in:'f_logged_in',
+  count:'f_count', srv_count:'f_srv_count', dst_host_srv_count:'f_dst_host_srv_count',
+  serror_rate:'f_serror_rate', rerror_rate:'f_rerror_rate',
+  srv_rerror_rate:'f_srv_rerror_rate', same_srv_rate:'f_same_srv_rate',
+  diff_srv_rate:'f_diff_srv_rate', dst_host_serror_rate:'f_dst_host_serror_rate',
+};
+const TEXT_FIELDS = ['protocol_type','service','flag'];
+let history = [];
+
+async function loadTest(name) {
+  const res = await fetch(`/quick_test/${name}`);
+  const data = await res.json();
+  for (const [feat, elId] of Object.entries(FEATURE_MAP)) {
+    const el = document.getElementById(elId);
+    if (el && data[feat] !== undefined) {
+      if (el.tagName === 'SELECT') {
+        const opts = Array.from(el.options).map(o => o.value.toLowerCase());
+        const m = opts.indexOf(String(data[feat]).toLowerCase());
+        if (m >= 0) el.selectedIndex = m;
+      } else { el.value = data[feat]; }
+    }
+  }
+  const btn = event.target.closest('.qt-btn');
+  btn.style.borderColor = 'var(--accent)'; btn.style.color = 'var(--accent)';
+  setTimeout(() => { btn.style.borderColor=''; btn.style.color=''; }, 600);
+}
+
+async function predict() {
+  const btn = document.getElementById('predictBtn');
+  const spinner = document.getElementById('spinner');
+  const btnText = document.getElementById('btnText');
+  btn.disabled = true; spinner.style.display = 'block'; btnText.textContent = 'Analyzing...';
+
+  const payload = {};
+  for (const [feat, elId] of Object.entries(FEATURE_MAP)) {
+    const el = document.getElementById(elId);
+    if (!el) continue;
+    payload[feat] = TEXT_FIELDS.includes(feat) ? el.value : (parseFloat(el.value) || 0);
+  }
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showResult(data); addToHistory(data);
+  } catch(e) { showError(e.message); }
+  finally { btn.disabled = false; spinner.style.display = 'none'; btnText.textContent = '🔍 Analyze Traffic'; }
+}
+
+function showResult(data) {
+  const card = document.getElementById('resultCard');
+  const top  = document.getElementById('resultTop');
+  const desc = document.getElementById('resultDesc');
+  const probCard = document.getElementById('probCard');
+  card.style.borderColor = data.color;
+  const sevClass = `sev-${data.severity}`;
+  const sevLabel = data.severity.toUpperCase();
+  const statusText = data.is_attack ? '🚨 ATTACK DETECTED' : '✅ SAFE — NORMAL TRAFFIC';
+  top.style.background = data.is_attack
+    ? `linear-gradient(135deg, rgba(255,23,68,0.08), rgba(255,23,68,0.02))`
+    : `linear-gradient(135deg, rgba(0,230,118,0.08), rgba(0,230,118,0.02))`;
+  top.innerHTML = `
+    <div class="sev-badge ${sevClass}">⬤ ${sevLabel}</div>
+    <div class="result-prediction" style="color:${data.color}">${data.prediction}</div>
+    <div class="result-status">${statusText}</div>
+    <div class="result-conf" style="color:${data.color}">${data.confidence}%</div>
+    <div class="result-conf-label">Confidence</div>`;
+  desc.textContent = data.description; desc.style.display = 'block';
+  probCard.style.display = 'block';
+  const list = document.getElementById('probList');
+  list.innerHTML = data.all_probs.map(p => `
+    <div class="prob-row">
+      <div class="prob-name">${p.class}</div>
+      <div class="prob-bar-bg">
+        <div class="prob-bar-fill" style="width:0%;background:${p.color}" data-target="${p.prob}"></div>
+      </div>
+      <div class="prob-pct">${p.prob.toFixed(1)}%</div>
+    </div>`).join('');
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.prob-bar-fill').forEach(el => { el.style.width = el.dataset.target + '%'; });
+  });
+}
+
+function addToHistory(data) {
+  const log = document.getElementById('historyLog');
+  if (history.length === 0) log.innerHTML = '';
+  const now = new Date().toLocaleTimeString();
+  history.unshift(data); if (history.length > 10) history.pop();
+  const entry = document.createElement('div');
+  entry.className = 'log-entry'; entry.style.borderLeftColor = data.color;
+  entry.innerHTML = `
+    <div class="log-dot" style="background:${data.color}"></div>
+    <div class="log-class">${data.prediction}</div>
+    <div class="log-conf">${data.confidence.toFixed(0)}%</div>
+    <div class="log-time">${now}</div>`;
+  log.insertBefore(entry, log.firstChild);
+  if (log.children.length > 8) log.removeChild(log.lastChild);
+}
+
+function showError(msg) {
+  const top = document.getElementById('resultTop');
+  top.style.background = 'rgba(255,23,68,0.05)';
+  top.innerHTML = `<div style="color:var(--danger); font-size:13px;">
+    <div style="font-size:32px;margin-bottom:10px;">❌</div>
+    <strong>Error</strong><br>${msg}</div>`;
+}
+
+function fillFromJSON() {
+  const raw = document.getElementById('jsonInput').value.trim();
+  if (!raw) { setStatus('Paste JSON first', 'err'); return; }
+  let data;
+  try {
+    const cleaned = raw.replace(/'/g, '"').replace(/(\w+)\s*:/g, '"$1":')
+      .replace(/,\s*}/g, '}').replace(/,\s*]/g, ']');
+    data = JSON.parse(cleaned);
+  } catch(e) {
+    try { data = JSON.parse(raw); }
+    catch(e2) { setStatus('Invalid JSON — check format', 'err'); return; }
+  }
+  let filled = 0, unknown = [];
+  for (const [key, val] of Object.entries(data)) {
+    const el = document.getElementById('f_' + key);
+    if (!el) { unknown.push(key); continue; }
+    if (el.tagName === 'SELECT') {
+      const opts = Array.from(el.options).map(o => o.value.toLowerCase());
+      const m = opts.indexOf(String(val).toLowerCase());
+      if (m >= 0) { el.selectedIndex = m; filled++; }
+      else { const o = document.createElement('option'); o.value = val; o.text = val; o.selected = true; el.appendChild(o); filled++; }
+    } else {
+      el.value = val; el.style.borderColor = 'var(--safe)'; el.style.background = 'rgba(0,230,118,0.06)';
+      setTimeout(() => { el.style.borderColor=''; el.style.background=''; }, 1200); filled++;
+    }
+  }
+  setStatus(filled > 0
+    ? (unknown.length ? `✓ ${filled} fields filled (${unknown.length} unknown)` : `✓ ${filled} fields filled successfully`)
+    : 'No matching fields found', filled > 0 ? 'ok' : 'err');
+}
+
+function clearJSON() {
+  document.getElementById('jsonInput').value = '';
+  const s = document.getElementById('jsonStatus'); s.className = 'json-status'; s.textContent = '';
+}
+function setStatus(msg, type) {
+  const el = document.getElementById('jsonStatus'); el.textContent = msg; el.className = 'json-status ' + type;
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') predict();
+});
+</script>
+{% endblock %}

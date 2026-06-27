@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Network IDS{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ static_version('style.css') }}">
+<script>
+  // Apply saved theme before paint to avoid a flash of the wrong theme
+  (function () {
+    var t = localStorage.getItem('ids-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    <div class="logo-text">Network <span>IDS</span></div>
+  </div>
+
+  <nav class="main-nav">
+    <a href="{{ url_for('home') }}"    class="{{ 'active' if active=='home' else '' }}">🏠 Home</a>
+    <a href="{{ url_for('detect') }}"  class="{{ 'active' if active=='detect' else '' }}">🔍 Detect</a>
+    <a href="{{ url_for('results') }}" class="{{ 'active' if active=='results' else '' }}">📊 Results</a>
+    <a href="{{ url_for('history') }}" class="{{ 'active' if active=='history' else '' }}">📋 History</a>
+    <a href="{{ url_for('about') }}"   class="{{ 'active' if active=='about' else '' }}">ℹ️ About</a>
+  </nav>
+
+  <div class="header-meta">
+    <div class="badge">{{ model_name }}</div>
+    <div class="badge">UNSW-NB15</div>
+    <div class="status-dot" title="Model loaded"></div>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light / dark theme" title="Toggle theme">
+      <span class="theme-icon">🌙</span>
+    </button>
+  </div>
+</header>
+
+{% block content %}{% endblock %}
+
+<footer>
+  Intrusion Detection System — UNSW-NB15 Dataset — {{ model_name }} + {{ strategy }} — 82,332 Training Samples
+</footer>
+
+{% block scripts %}{% endblock %}
+
+<script>
+  (function () {
+    var btn  = document.getElementById('theme-toggle');
+    var icon = btn.querySelector('.theme-icon');
+    var root = document.documentElement;
+
+    function sync() {
+      // Show the icon for the theme you'd switch TO
+      icon.textContent = root.getAttribute('data-theme') === 'light' ? '🌙' : '☀️';
+    }
+    sync();
+
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('ids-theme', next);
+      sync();
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Network IDS — Home{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="hero">
+    <div class="hero-badges">
+      <div class="badge">🎓 Final Year Project</div>
+      <div class="badge">🧠 Deep Learning: {{ model_name }}</div>
+      <div class="badge">📦 NSL-KDD Dataset</div>
+    </div>
+    <h1>Deep Learning for<br>Network Intrusion Detection</h1>
+    <p>
+      A deep-learning system that classifies network traffic as <strong>normal</strong> or
+      <strong>anomaly</strong> (a possible intrusion). Three neural architectures — MLP, 1D-CNN,
+      and LSTM — were trained on the NSL-KDD dataset using SMOTE balancing and the same 15
+      features, then compared. The <strong>{{ model_name }}</strong> achieved the best F1-score
+      and powers the live detection on this site.
+    </p>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-val">0.98</div><div class="kpi-label">F1-Score (Best)</div></div>
+    <div class="kpi"><div class="kpi-val">98.2%</div><div class="kpi-label">Test Accuracy</div></div>
+    <div class="kpi"><div class="kpi-val">0.998</div><div class="kpi-label">ROC-AUC</div></div>
+    <div class="kpi"><div class="kpi-val">3</div><div class="kpi-label">DL Models Compared</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">⚙️</div>
+      <h2>How the System Works</h2>
+    </div>
+    <div class="card-body">
+      <div class="flow-diagram">
+        <div class="flow-step"><div class="fs-num">1</div><div class="fs-label">Load NSL-KDD<br>Dataset</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="fs-num">2</div><div class="fs-label">Clean, Encode &amp;<br>Scale 15 Features</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="fs-num">3</div><div class="fs-label">SMOTE<br>Balancing</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="fs-num">4</div><div class="fs-label">Train MLP,<br>CNN, LSTM</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="fs-num">5</div><div class="fs-label">{{ model_name }}<br>Selected as Best</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><div class="fs-num">6</div><div class="fs-label">Live Prediction<br>on New Traffic</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-cards">
+    <a href="{{ url_for('detect') }}" class="nav-card">
+      <div class="nc-icon">🔍</div><h3>Live Detection</h3>
+      <p>Enter the 15 connection features manually, paste JSON, or load a real example — then get an instant normal/anomaly classification with confidence scores.</p>
+      <div class="nc-arrow">Open Detection Tool →</div>
+    </a>
+    <a href="{{ url_for('results') }}" class="nav-card">
+      <div class="nc-icon">📊</div><h3>Model Results</h3>
+      <p>Review the deep-learning experiments — class distribution, the MLP vs CNN vs LSTM comparison, confusion matrix, ROC curve, and per-class scores.</p>
+      <div class="nc-arrow">View Analytics →</div>
+    </a>
+    <a href="{{ url_for('history') }}" class="nav-card">
+      <div class="nc-icon">📋</div><h3>Detection History</h3>
+      <p>Every prediction made through this app is logged with timestamp, predicted class, and confidence — stored permanently in a local SQLite database.</p>
+      <div class="nc-arrow">View Log →</div>
+    </a>
+    <a href="{{ url_for('about') }}" class="nav-card">
+      <div class="nc-icon">ℹ️</div><h3>Methodology</h3>
+      <p>Read about the dataset, the deep-learning pipeline, the three architectures compared, challenges faced, and the contributions of this project.</p>
+      <div class="nc-arrow">Read More →</div>
+    </a>
+    <div class="nav-card" style="cursor:default;">
+      <div class="nc-icon">🏆</div><h3>Best Model</h3>
+      <p><strong>{{ model_name }}</strong> with <strong>{{ strategy }}</strong> balancing achieved the highest F1-score among the three deep-learning architectures and is served live on the Detect page.</p>
+      <div class="nc-arrow" style="color:var(--safe)">✓ Validated on real samples</div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Network IDS — About{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="hero" style="padding:30px 0 20px;">
+    <h1 style="font-size:28px;">Methodology &amp; Project Information</h1>
+    <p>Deep Learning for Network Intrusion Detection — extending classical ML with neural networks</p>
+  </div>
+
+  <div class="about-section">
+    <h2>1. Problem Statement</h2>
+    <p>
+      Network intrusion detection systems must distinguish legitimate traffic from attacks.
+      A prior project tackled this with classical machine learning. This work extends it by
+      applying <strong>deep learning</strong> — neural networks that learn feature
+      representations automatically — and comparing three architectures on the same data.
+    </p>
+  </div>
+
+  <div class="about-section">
+    <h2>2. Dataset — NSL-KDD</h2>
+    <p>
+      An improved version of the KDD'99 benchmark, widely used for evaluating intrusion
+      detection systems. After cleaning, the dataset contains <strong>25,192 connections</strong>,
+      each labelled <strong>normal</strong> or <strong>anomaly</strong>. From the full feature
+      set, <strong>15 features</strong> are used for modelling.
+    </p>
+    <ul>
+      <li><strong>normal:</strong> legitimate network traffic</li>
+      <li><strong>anomaly:</strong> a connection flagged as a possible intrusion</li>
+    </ul>
+  </div>
+
+  <div class="about-section">
+    <h2>3. Pipeline Overview</h2>
+    <ul>
+      <li>Load the dataset and explore the class distribution</li>
+      <li>Clean the data — remove duplicates, handle missing values, drop constant columns</li>
+      <li>Encode categorical features (protocol_type, service, flag) with Label Encoding</li>
+      <li>Scale numeric features with StandardScaler (fit on train only — no data leakage)</li>
+      <li>Stratified 80/20 train-test split</li>
+      <li>Balance the training set with SMOTE</li>
+      <li>Reshape inputs for CNN/LSTM (sequence form)</li>
+      <li>Train three deep-learning models: MLP, 1D-CNN, LSTM</li>
+      <li>Evaluate with Accuracy, Precision, Recall, F1, and ROC-AUC</li>
+      <li>Save the best model (.keras) + scaler + encoders, then serve it through this Flask app</li>
+    </ul>
+  </div>
+
+  <div class="about-section">
+    <h2>4. Deep Learning Models Compared</h2>
+    <ul>
+      <li><strong>MLP (DNN):</strong> fully-connected network that learns non-linear feature interactions — the neural baseline.</li>
+      <li><strong>1D-CNN:</strong> convolutional filters slide across the feature vector to learn local feature combinations automatically. <em>Best performer.</em></li>
+      <li><strong>LSTM:</strong> a recurrent network that reads the features as a sequence, modelling dependencies the classical models cannot.</li>
+    </ul>
+  </div>
+
+  <div class="about-section">
+    <h2>5. Challenges Faced</h2>
+    <div class="challenge-item">
+      <div class="ch-title">Challenge 1 — Adapting an ML pipeline to deep learning</div>
+      <div class="ch-body">The original pipeline produced flat feature vectors. CNN and LSTM layers require 3-D input (samples, features, 1), so a reshape step was added without changing the preprocessing.</div>
+    </div>
+    <div class="challenge-item">
+      <div class="ch-title">Challenge 2 — Suspiciously high baseline accuracy</div>
+      <div class="ch-body">The classical models reported ~99.8%. Adding explicit data cleaning (duplicate removal) produced more honest deep-learning results around 98%, which align with published literature rather than inflated benchmark numbers.</div>
+    </div>
+    <div class="challenge-item">
+      <div class="ch-title">Challenge 3 — Categorical encoding at prediction time</div>
+      <div class="ch-body">Text fields (protocol_type, service, flag) caused errors when passed directly to the scaler. Fixed by applying the same LabelEncoders used during training before scaling — handled automatically by this web app.</div>
+    </div>
+    <div class="challenge-item">
+      <div class="ch-title">Challenge 4 — Deploying a TensorFlow model</div>
+      <div class="ch-body">The Keras model and TensorFlow runtime are memory-heavy. The app loads the model once at startup and auto-detects whether it needs 2-D (MLP) or 3-D (CNN/LSTM) input.</div>
+    </div>
+  </div>
+
+  <div class="about-section">
+    <h2>6. Limitations</h2>
+    <ul>
+      <li>Binary classification (normal vs anomaly) — does not yet identify the specific attack type (DoS, Probe, R2L, U2R).</li>
+      <li>Trained and tested on a single random split of NSL-KDD; cross-dataset validation (CICIDS2017 / UNSW-NB15) is future work.</li>
+      <li>NSL-KDD is a saturated benchmark — most models cluster near the accuracy ceiling, so small differences are within noise.</li>
+    </ul>
+  </div>
+
+  <div class="about-section">
+    <h2>7. Research Contributions</h2>
+    <ul>
+      <li>Extended a classical-ML intrusion detection project with three deep-learning architectures</li>
+      <li>Fair comparison: identical dataset, cleaning, features, SMOTE balancing, and metrics</li>
+      <li>Added explicit data cleaning that the original pipeline omitted, producing more credible results</li>
+      <li>Benchmarked results against 2024–2025 published deep-learning IDS literature on NSL-KDD</li>
+      <li>Built an end-to-end web app that serves the trained deep-learning model live</li>
+    </ul>
+  </div>
+
+  <div class="about-section" style="margin-bottom:30px;">
+    <h2>8. Technology Stack</h2>
+    <ul>
+      <li><strong>Deep Learning:</strong> Python, TensorFlow / Keras</li>
+      <li><strong>Data &amp; ML:</strong> pandas, scikit-learn, imbalanced-learn (SMOTE)</li>
+      <li><strong>Visualization:</strong> matplotlib, seaborn</li>
+      <li><strong>Web App:</strong> Flask (Python), HTML/CSS/JavaScript</li>
+      <li><strong>Database:</strong> SQLite</li>
+      <li><strong>Model Persistence:</strong> Keras (.keras) + joblib (.pkl) for scaler/encoders</li>
+    </ul>
+  </div>
+
+</div>
+{% endblock %}

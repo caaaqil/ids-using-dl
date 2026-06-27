@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Network IDS — Results{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="hero" style="padding:30px 0 20px;">
+    <h1 style="font-size:28px;">Model Results &amp; Analytics</h1>
+    <p>Experimental results from three deep-learning architectures (MLP, 1D-CNN, LSTM) trained on the NSL-KDD dataset with SMOTE balancing.</p>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-val">{{ best_f1_macro }}</div><div class="kpi-label">F1-Macro (Best)</div></div>
+    <div class="kpi"><div class="kpi-val">{{ best_f1_weighted }}</div><div class="kpi-label">F1-Weighted (Best)</div></div>
+    <div class="kpi"><div class="kpi-val">{{ best_accuracy }}</div><div class="kpi-label">Accuracy (Best)</div></div>
+    <div class="kpi"><div class="kpi-val">{{ model_name }}</div><div class="kpi-label">Best Model</div></div>
+  </div>
+
+  <div class="card" style="margin-top:10px;">
+    <div class="card-header">
+      <div class="card-icon">📈</div>
+      <h2>Visualizations from Training Notebook</h2>
+    </div>
+    <div class="card-body">
+      <div class="results-grid">
+        {% for chart in charts %}
+        <div class="chart-card">
+          {% if chart.exists %}
+            <img src="{{ url_for('static', filename='images/' + chart.file) }}" alt="{{ chart.label }}">
+          {% else %}
+            <div class="chart-missing">
+              📊 Image not found<br>
+              Save <code>{{ chart.file }}</code> from your notebook into<br>
+              <code>static/images/</code>
+            </div>
+          {% endif %}
+          <div class="chart-label">{{ chart.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header">
+      <div class="card-icon">📋</div>
+      <h2>Deep Learning Models — Full Comparison</h2>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Strategy</th><th>Model</th><th>Accuracy</th><th>F1-Macro</th><th>F1-Weighted</th><th>MCC</th></tr>
+          </thead>
+          <tbody>
+            {% for row in results_table %}
+            <tr>
+              <td>{{ row.strategy }}</td>
+              <td>{{ row.model }}{% if row.is_best %} <span class="tag tag-best">🏆 BEST</span>{% endif %}</td>
+              <td class="num">{{ row.accuracy }}</td>
+              <td class="num">{{ row.f1_macro }}</td>
+              <td class="num">{{ row.f1_weighted }}</td>
+              <td class="num">{{ row.mcc }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header">
+      <div class="card-icon">🎯</div>
+      <h2>Per-Class Classification Report — {{ model_name }} ({{ strategy }})</h2>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            {% for row in class_report %}
+            <tr>
+              <td><strong>{{ row.cls }}</strong></td>
+              <td class="num">{{ row.precision }}</td>
+              <td class="num">{{ row.recall }}</td>
+              <td class="num">{{ row.f1 }}</td>
+              <td class="num">{{ row.support }}</td>
+              <td>{{ row.note }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px; margin-bottom:30px;">
+    <div class="card-header">
+      <div class="card-icon">📚</div>
+      <h2>Comparison with Published Literature (NSL-KDD)</h2>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Source</th><th>Method</th><th>Accuracy</th><th>F1</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Attention-CNN-LSTM (Sci. Reports 2025)</td><td>CNN+LSTM+Attention</td><td class="num">94.8–97.5%</td><td class="num">~0.96</td></tr>
+            <tr><td>Hybrid BiLSTM-CNN (Sci. Reports 2025)</td><td>BiLSTM-CNN</td><td class="num">98.96%</td><td class="num">~0.99</td></tr>
+            <tr><td>Hybrid CNN-LSTM (ScienceDirect 2024)</td><td>CNN-LSTM + RFE</td><td class="num">95.0%</td><td class="num">0.94</td></tr>
+            <tr style="background:rgba(0,212,255,0.05);"><td><strong>This Project</strong></td><td><strong>{{ model_name }} + {{ strategy }}</strong></td><td class="num">98.19%</td><td class="num">0.98</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
