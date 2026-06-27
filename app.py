@@ -30,7 +30,12 @@ CLASS_DESCRIPTIONS = {
 }
 
 # ── Load deep-learning model + preprocessors on startup ───────────
-model = None
+# The trained Keras model is served via TFLite/LiteRT: same weights and
+# architecture, but a tiny runtime that fits small instances (no full
+# TensorFlow at serving time).
+model = None          # the LiteRT interpreter
+in_detail = None      # cached input tensor details
+out_detail = None     # cached output tensor details
 scaler = None
 label_le = None
 encoders = {}
@@ -38,17 +43,40 @@ needs_sequence = False
 BEST_MODEL = '1D-CNN'
 STRATEGY = 'SMOTE'
 
+def _make_interpreter(path):
+    # Prefer the lightweight LiteRT runtime; fall back to tflite-runtime, then
+    # to full TensorFlow's bundled interpreter for local dev.
+    try:
+        from ai_edge_litert.interpreter import Interpreter
+    except ImportError:
+        try:
+            from tflite_runtime.interpreter import Interpreter
+        except ImportError:
+            from tensorflow.lite import Interpreter
+    interp = Interpreter(model_path=path)
+    interp.allocate_tensors()
+    return interp
+
 def load_artifacts():
-    global model, scaler, label_le, encoders, needs_sequence
-    from tensorflow.keras.models import load_model
-    model = load_model(os.path.join(MODELS_DIR, 'best_model.keras'))
+    global model, scaler, label_le, encoders, needs_sequence, in_detail, out_detail
+    model = _make_interpreter(os.path.join(MODELS_DIR, 'best_model.tflite'))
+    in_detail = model.get_input_details()[0]
+    out_detail = model.get_output_details()[0]
     scaler = joblib.load(os.path.join(MODELS_DIR, 'dl_scaler.pkl'))
     label_le = joblib.load(os.path.join(MODELS_DIR, 'label_encoder.pkl'))
     for col in TEXT_COLS:
         encoders[col] = joblib.load(os.path.join(MODELS_DIR, f'{col}_encoder.pkl'))
     # CNN/LSTM need 3-D input (samples, features, 1); MLP needs 2-D.
-    needs_sequence = len(model.input_shape) == 3
-    print(f"Model loaded: {BEST_MODEL} | input_shape={model.input_shape} | sequence={needs_sequence}")
+    input_shape = tuple(int(d) for d in in_detail['shape'])
+    needs_sequence = len(input_shape) == 3
+    print(f"Model loaded: {BEST_MODEL} | input_shape={input_shape} | sequence={needs_sequence}")
+
+def model_predict_proba(x):
+    """Run one inference through the LiteRT interpreter; returns P(anomaly)."""
+    x = np.asarray(x, dtype=in_detail['dtype'])
+    model.set_tensor(in_detail['index'], x)
+    model.invoke()
+    return float(model.get_tensor(out_detail['index']).ravel()[0])
 
 try:
     load_artifacts()
@@ -196,7 +224,7 @@ def predict():
         if needs_sequence:
             x = x.reshape(-1, len(FEATURE_COLS), 1)
 
-        prob_anomaly = float(model.predict(x, verbose=0).ravel()[0])  # P(anomaly)
+        prob_anomaly = model_predict_proba(x)  # P(anomaly)
         pred_idx = int(prob_anomaly >= 0.5)
         pred_name = CLASS_NAMES[pred_idx]
         is_attack = pred_idx == 1
