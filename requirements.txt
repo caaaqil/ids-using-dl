@@ -1,0 +1,8 @@
+flask==3.0.3
+tensorflow-cpu==2.21.0
+scikit-learn==1.8.0
+imbalanced-learn==0.14.1
+pandas==2.2.3
+numpy==2.4.6
+joblib==1.5.3
+gunicorn==23.0.0

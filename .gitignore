@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+myenv/
+
+# Runtime database (generated at startup)
+detections.db
+
+# Editor / local tooling
+.vscode/
+.claude/
+.idea/
+
+# OS
+.DS_Store
